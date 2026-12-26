@@ -15,23 +15,29 @@ To run this application locally, follow these steps:
 
 1. Clone the repository:
    ```bash
-   https://github.com/MUHAMMADUSAMA64874/Excel-To-Json-Converter.git
-   cd excel-to-json-converter
+   git clone https://github.com/MUHAMMADUSAMA64874/Excel-To-Json-Converter.git
+   cd Excel-To-Json-Converter
    ```
 
 2. Install the required packages:
    ```bash
-   pip install streamlit pandas textblob xlsxwriter
+   pip install streamlit pandas textblob xlsxwriter openpyxl xlrd
    ```
 
 3. Run the application:
    ```bash
-   streamlit run app.py
+   streamlit run main.py
    ```
 
 ## Usage
 1. **Create a Template**: Navigate to the "Create Template" section to define your columns and download the template.
 2. **Convert Files**: Upload your Excel or CSV file in the "Convert File" section to get the JSON output.
+
+Blank cells and non-finite numbers export as JSON `null`. Excel dates and times use ISO 8601 strings. Column names must remain unique when converted to text.
+
+Enable **Preserve text IDs and codes** for identifiers such as `00123` or region codes like `NA`. With this option, CSV values stay as text and Excel keeps its stored cell types. Empty cells become `null`. Store Excel IDs as text because a numeric cell formatted with leading zeros only stores the number.
+
+Run the conversion tests with `python -m unittest discover -s tests`.
 
 ## Images
 Here are some screenshots of the application:
