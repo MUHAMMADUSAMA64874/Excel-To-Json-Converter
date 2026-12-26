@@ -1,10 +1,10 @@
 import streamlit as st
 import pandas as pd
-import json
 import io
 from datetime import datetime
 from textblob import TextBlob
-import re
+
+from converter import convert_upload
 
 # Initialize session state
 if 'template_columns' not in st.session_state:
@@ -131,20 +131,6 @@ def process_nlp_query(query):
             """)
     
     return response
-
-# Helper function to convert CSV to flattened JSON
-def csv_to_flattened_json(csv_content):
-    try:
-        # Read CSV with proper encoding handling
-        df = pd.read_csv(io.StringIO(csv_content.decode('utf-8')))
-        
-        # Convert to list of dictionaries (one per row)
-        json_data = df.to_dict(orient='records')
-        
-        # For display purposes, we'll show both table and JSON views
-        return json_data, df, None
-    except Exception as e:
-        return None, None, str(e)
 
 # Enhanced template creator
 def create_excel_template(columns):
@@ -329,7 +315,7 @@ if app_mode == "📝 Create Template":
         
         st.dataframe(
             pd.DataFrame(cols_table),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
         
@@ -372,21 +358,23 @@ else:
         help="Supported formats: Excel (.xlsx, .xls) or CSV"
     )
     
+    preserve_text = st.checkbox(
+        "Preserve text IDs and codes",
+        value=False,
+        help="Keep leading zeros and literal values like NA. All nonempty CSV cells become text. "
+             "Excel values keep their stored types. Excel display formatting is not imported.",
+    )
+
     if uploaded_file:
         # Process the file
         with st.spinner("Processing your file..."):
-            if uploaded_file.name.endswith('.csv'):
-                # For CSV files
-                json_data, df, error = csv_to_flattened_json(uploaded_file.getvalue())
-            else:
-                # For Excel files
-                try:
-                    df = pd.read_excel(uploaded_file)
-                    json_data = df.to_dict(orient='records')
-                    error = None
-                except Exception as e:
-                    json_data, df, error = None, None, str(e)
-        
+            try:
+                df, json_data = convert_upload(uploaded_file, preserve_text=preserve_text)
+                error = None
+            except Exception as exc:
+                st.session_state.current_data = None
+                error = str(exc) or "Could not read the uploaded file."
+
         if error:
             st.error(f"Error processing file: {error}")
         else:
@@ -399,7 +387,7 @@ else:
             tab1, tab2 = st.tabs(["📊 Table View", "📄 JSON View"])
             
             with tab1:
-                st.dataframe(df, use_container_width=True)
+                st.dataframe(df, width="stretch")
                 
                 # Download as CSV
                 csv = df.to_csv(index=False).encode('utf-8')
@@ -416,7 +404,7 @@ else:
                 # Download as JSON
                 st.download_button(
                     label="⬇️ Download as JSON",
-                    data=json.dumps(json_data, indent=2),
+                    data=json_data,
                     file_name="converted_data.json",
                     mime="application/json"
                 )
